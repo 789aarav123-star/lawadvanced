@@ -66,8 +66,8 @@ export async function POST(request) {
 
     const sanitizedName = full_name.trim();
     const sanitizedEmail = email.trim().toLowerCase();
-    // Strip non-digits for Supabase numeric column
-    const sanitizedPhone = phone ? phone.replace(/\D/g, '') : null;
+    // Store phone as text (keep digits and + for international format)
+    const sanitizedPhone = phone ? phone.replace(/[^\d+\-() ]/g, '').trim() || null : null;
     const sanitizedMessage = message.trim();
 
     // Save to Supabase
@@ -79,16 +79,22 @@ export async function POST(request) {
       message: sanitizedMessage,
     };
 
+    // Check that Supabase env vars are present
+    if ((!process.env.SUPABASE_URL && !process.env.NEXT_PUBLIC_SUPABASE_URL) || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      console.error('Missing Supabase environment variables. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel dashboard.');
+      return NextResponse.json({ error: 'Server configuration error. Please contact us by phone.' }, { status: 500 });
+    }
+
     try {
       const { supabase } = await import('@/lib/supabase');
-      const { error } = await supabase.from('contact_submissions').insert([inquiry]);
+      const { data, error } = await supabase.from('contact_submissions').insert([inquiry]);
 
       if (error) {
-        console.error('Supabase insert error:', error);
+        console.error('Supabase insert error:', JSON.stringify(error));
         return NextResponse.json({ error: 'Failed to save your inquiry. Please try again.' }, { status: 500 });
       }
     } catch (writeError) {
-      console.error('Failed to save inquiry:', writeError);
+      console.error('Failed to save inquiry:', writeError?.message || writeError);
       return NextResponse.json({ error: 'Failed to save your inquiry. Please try again.' }, { status: 500 });
     }
 
