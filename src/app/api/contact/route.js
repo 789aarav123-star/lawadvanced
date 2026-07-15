@@ -31,6 +31,57 @@ const VALID_CASE_TYPES = [
   'Other',
 ];
 
+/**
+ * Send email notification to the firm via Gmail SMTP.
+ * Non-blocking — failures are logged but don't prevent the API from responding.
+ */
+async function sendEmailNotification({ full_name, email, phone, case_type, message }) {
+  const user = process.env.GMAIL_USER;
+  const pass = process.env.GMAIL_APP_PASSWORD;
+
+  if (!user || !pass) {
+    console.warn('Email skipped — GMAIL_USER or GMAIL_APP_PASSWORD not set.');
+    return;
+  }
+
+  try {
+    const nodemailer = (await import('nodemailer')).default;
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: { user, pass },
+    });
+
+    const timestamp = new Date().toLocaleString('en-US', {
+      timeZone: 'Asia/Kathmandu',
+      dateStyle: 'long',
+      timeStyle: 'short',
+    });
+
+    await transporter.sendMail({
+      from: user,
+      to: ['om87251@gmail.com', 'omprakash2035@yahoo.com'],
+      subject: `New Website Inquiry — ${case_type} — ${full_name}`,
+      text: [
+        `New inquiry received from the website.`,
+        ``,
+        `Name:        ${full_name}`,
+        `Email:       ${email}`,
+        `Phone:       ${phone || 'N/A'}`,
+        `Case Type:   ${case_type}`,
+        ``,
+        `Message:`,
+        `${message}`,
+        ``,
+        `Submitted:   ${timestamp}`,
+      ].join('\n'),
+    });
+
+    console.log(`Email notification sent for inquiry from ${full_name}`);
+  } catch (emailErr) {
+    console.error('Failed to send email notification:', emailErr?.message || emailErr);
+  }
+}
+
 export async function POST(request) {
   try {
     const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
@@ -98,6 +149,15 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Failed to save your inquiry. Please try again.' }, { status: 500 });
     }
 
+    // Send email notification (non-blocking — don't fail the request if email fails)
+    await sendEmailNotification({
+      full_name: sanitizedName,
+      email: sanitizedEmail,
+      phone: sanitizedPhone,
+      case_type,
+      message: sanitizedMessage,
+    });
+
     console.log(`=== NEW INQUIRY: ${sanitizedName} (${sanitizedEmail}) - ${case_type} ===`);
 
     return NextResponse.json({
@@ -109,3 +169,4 @@ export async function POST(request) {
     return NextResponse.json({ error: 'An unexpected error occurred. Please try again.' }, { status: 500 });
   }
 }
+
