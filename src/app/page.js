@@ -28,7 +28,7 @@ export default function HomePage() {
                 <Link href="/contact" className="btn btn--outline btn--lg">Send Inquiry</Link>
               </div>
               <div className="hero__stats">
-                {[{ n: 18, l: 'Expert Members' }, { n: 10, l: 'Practice Areas' }, { n: 10, l: 'Years of Service', s: false }, { n: 1000, l: 'Cases Resolved' }].map((stat, i) => (
+                {[{ n: 18, l: 'Expert Members' }, { n: 10, l: 'Practice Areas' }, { n: 12, l: 'Years of Experience', s: false }, { n: 5000, l: 'Cases Handled' }].map((stat, i) => (
                   <div key={i} className="hero__stat">
                     <span className="hero__stat-number" data-count={stat.n} data-suffix={stat.s !== false ? '+' : 'false'} suppressHydrationWarning>0</span>
                     <span className="hero__stat-label">{stat.l}</span>
@@ -37,10 +37,7 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-          <div className="hero__scroll">
-            <span>Scroll to explore</span>
-            <div className="hero__scroll-mouse"><div className="hero__scroll-dot" /></div>
-          </div>
+          
         </section>
 
         {/* About Preview */}
